@@ -252,27 +252,27 @@
     `).join("");
   }
 
-  // 4. MAP (LEAFLET + REAL OSRM ROAD ROUTING)
+  // 4. MAP (LEAFLET + PRECOMPUTED REAL ROAD ROUTING)
   function initMap() {
     map = L.map("trip-map", { scrollWheelZoom: false }).setView([48.55, 22.85], 9);
 
-    const voyagerLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19
     }).addTo(map);
+
+    const topoLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://www.openstreetmap.org/copyright">OSM</a>)',
+      maxZoom: 17
+    });
 
     const satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
       attribution: "Tiles &copy; Esri",
       maxZoom: 18
     });
 
-    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19
-    });
-
     L.control.layers(
-      { "🗺️ Карта": voyagerLayer, "🛰️ Супутник": satelliteLayer, "🧭 OpenStreetMap": osmLayer },
+      { "🗺️ Карта (OSM)": osmLayer, "⛰️ Рельєф Карпат": topoLayer, "🛰️ Супутник": satelliteLayer },
       null,
       { position: "topright" }
     ).addTo(map);
