@@ -48,7 +48,8 @@
       <div class="hero-actions">
         <a href="#schedule" class="btn btn-primary">🗓️ План по днях</a>
         <a href="#map-section" class="btn btn-secondary">🗺️ Карта і маршрути</a>
-        <a href="#uzhhorod" class="btn btn-secondary">🏰 День в Ужгороді</a>
+        <a href="#budget" class="btn btn-secondary">💰 Бюджет і паливо</a>
+        <a href="#uzhhorod" class="btn btn-secondary">🏰 Ужгород</a>
         <a href="#share-section" class="btn btn-outline">🗳️ Вибір і чек-лист</a>
       </div>
     </div>
@@ -61,6 +62,7 @@
       <a href="#map-section">🗺️ Карта</a>
       <a href="#schedule">🗓️ Розклад</a>
       <a href="#uzhhorod">🏰 Ужгород</a>
+      <a href="#budget">💰 Бюджет і паливо</a>
       <a href="#backup">🌧️ План Б</a>
       <a href="#share-section">✅ Голосування</a>
     </div>
@@ -174,6 +176,130 @@
             <strong>🌧️ Якщо погода підведе:</strong> робимо ставку на Ужгородський замок, винні підвали «Совиного гнізда», кав'ярні на Корзо, а на зворотному шляху (20 хв від Ужгорода) гріємось у термалах «Деренівської Купелі»!
           </div>
         </aside>
+      </div>
+    </section>
+
+    <!-- 5.5 БЮДЖЕТ, ЦІНИ НА АКТИВНОСТІ ТА КАЛЬКУЛЯТОР ПАЛИВА -->
+    <section id="budget" class="section" aria-labelledby="budget-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">Фінанси та витрата пального</span>
+          <h2 id="budget-heading">Бюджет поїздки, ціни на активності та паливо</h2>
+        </div>
+        <p class="section-note">Усі цифри перераховуються автоматично залежно від обраних локацій у голосуванні, витрати авто та ціни пального.</p>
+      </div>
+
+      <div class="card budget-controls">
+        <div class="controls-grid">
+          <label class="control-field">
+            <span>⛽ Витрата авто (л / 100 км)</span>
+            <input id="calc-l100" class="input" type="number" min="4" max="20" step="0.5" value="8.5">
+          </label>
+          <label class="control-field">
+            <span>💳 Ціна пального (грн / л)</span>
+            <input id="calc-fuel-price" class="input" type="number" min="25" max="100" step="1" value="58">
+          </label>
+          <label class="control-field">
+            <span>🍽️ Їжа на пару (грн / день)</span>
+            <input id="calc-food" class="input" type="number" min="400" max="5000" step="100" value="1400">
+          </label>
+          <label class="control-field">
+            <span>🚗 Поїздки по Закарпаттю</span>
+            <select id="calc-car-mode" class="input">
+              <option value="shared">1 авто на чотирьох (ділимо навпіл)</option>
+              <option value="two">Кожна пара на своєму авто</option>
+            </select>
+          </label>
+        </div>
+        <div class="controls-toggles">
+          <label class="inline-check">
+            <input id="calc-extra-night" type="checkbox" checked>
+            <span>Додати ніч 30→31.01 (~3 200 грн на 4-х, Поляна або +1 ніч у Мукачеві)</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="budget-summary-cards" class="budget-kpi-grid"></div>
+
+      <div class="grid-2 budget-tables-grid">
+        <div class="card">
+          <h3>🎟️ Житло та активності (за обраними локаціями)</h3>
+          <p class="small-muted">Змініть вибір локацій у розкладі — ціни тут оновляться автоматично.</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Стаття витрат</th>
+                  <th class="num">На 1 пару</th>
+                  <th class="num">На 4-х</th>
+                </tr>
+              </thead>
+              <tbody id="activities-budget-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>⛽ Паливо по кожній поїздці на Закарпатті</h3>
+          <p class="small-muted" id="fuel-zakarpattia-note">Розрахунок туди + назад від квартири (Мукачево, вул. Пушкіна, 3).</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Поїздка (туди + назад)</th>
+                  <th class="num">Км</th>
+                  <th class="num">Паливо</th>
+                  <th class="num">Сума</th>
+                </tr>
+              </thead>
+              <tbody id="fuel-zakarpattia-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.15rem">
+        <h3>🛣️ Паливо на далеку дорогу (до Закарпаття і назад)</h3>
+        <div class="grid-2 road-fuel-grid">
+          <div>
+            <h4>🚗 Влад та Альона (Екіпаж №1)</h4>
+            <div class="inline-km-row">
+              <label>До Львова (км): <input id="calc-vlad-to-lviv" class="input input-xs" type="number" min="0" max="1500" step="10" value="540"></label>
+              <label>Назад додому (км): <input id="calc-vlad-return" class="input input-xs" type="number" min="0" max="1500" step="10" value="780"></label>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Відрізок</th>
+                    <th class="num">Км</th>
+                    <th class="num">Літри</th>
+                    <th class="num">Сума</th>
+                  </tr>
+                </thead>
+                <tbody id="fuel-vlad-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h4>🚙 Ярик та Віка (Екіпаж №2 • Черкаси)</h4>
+            <p class="small-muted" style="margin-bottom:0.65rem">Маршрут через Тернопіль (ночівля 25→26.01) та повернення додому.</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Відрізок</th>
+                    <th class="num">Км</th>
+                    <th class="num">Літри</th>
+                    <th class="num">Сума</th>
+                  </tr>
+                </thead>
+                <tbody id="fuel-yarik-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

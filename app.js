@@ -6,7 +6,8 @@
     picks: "trip2027_picks_v1",
     todos: "trip2027_todos_v1",
     uzh: "trip2027_uzh_v1",
-    voter: "trip2027_voter_v1"
+    voter: "trip2027_voter_v1",
+    calc: "trip2027_calc_v1"
   };
 
   const VOTE_LABELS = {
@@ -22,7 +23,8 @@
     picks: loadPicks(),
     todos: loadTodos(),
     uzhDone: loadJSON(STORAGE_KEYS.uzh, {}),
-    voter: localStorage.getItem(STORAGE_KEYS.voter) || "Влад та Альона"
+    voter: localStorage.getItem(STORAGE_KEYS.voter) || "Влад та Альона",
+    calc: { ...DATA.pricing.defaults, ...loadJSON(STORAGE_KEYS.calc, {}) }
   };
 
   let map;
@@ -573,6 +575,7 @@
 
   function renderLocationCard(loc, voteGroup) {
     const isSelected = voteGroup && state.picks[voteGroup] === loc.id;
+    const priceInfo = DATA.pricing?.bySpotId?.[loc.id];
     const phoneBtn = loc.phone
       ? `<a class="btn btn-sm btn-outline" href="tel:${cleanTel(loc.phone.split("•")[0])}">📞 ${escapeHTML(loc.phone.split("•")[0].trim())}</a>`
       : "";
@@ -588,6 +591,7 @@
         </div>
         <div class="loc-meta">
           ${loc.driveFromBase ? `<span>🚗 ${escapeHTML(loc.driveFromBase)}</span>` : ""}
+          ${priceInfo ? `<span>💰 <strong>~${formatUAH(priceInfo.pricePair)}</strong> / пару (${escapeHTML(priceInfo.priceNote)})</span>` : ""}
           ${loc.hours ? `<span>🕒 ${escapeHTML(loc.hours)}</span>` : ""}
           ${loc.address ? `<span>📍 ${escapeHTML(loc.address)}</span>` : ""}
           ${loc.parking ? `<span>🅿️ ${escapeHTML(loc.parking)}</span>` : ""}
@@ -646,6 +650,249 @@
     `).join("");
   }
 
+  // 7.5 BUDGET & FUEL CALCULATOR
+  function formatUAH(val) {
+    return `${Math.round(val).toLocaleString("uk-UA")} грн`;
+  }
+
+  function calcFuel(km) {
+    const liters = (km * state.calc.fuelConsumption) / 100;
+    const cost = liters * state.calc.fuelPrice;
+    return { km, liters, cost };
+  }
+
+  function computeBudgetData() {
+    const P = DATA.pricing;
+    const byId = P.bySpotId;
+
+    const pickChan = byId[state.picks.chany] || byId["chan-lovachka"];
+    const pickMountain = byId[state.picks.mountains] || byId["pylypets-hymba"];
+    const pickThermal = byId[state.picks.thermal] || byId["kosyno"];
+    const pickUzh = byId["uzh-castle"];
+    const pickQuad = byId[state.picks.quads] || byId["quad-polyana"];
+
+    // 1. Zakarpattia trips (round-trip from Pushkina 3)
+    const zakTrips = [
+      { label: `26.01 Чани (${getSpotNameById(state.picks.chany)})`, km: pickChan.roundTripKm },
+      { label: `27.01 Гори (${getSpotNameById(state.picks.mountains)})`, km: pickMountain.roundTripKm },
+      { label: `28.01 Термали (${getSpotNameById(state.picks.thermal)})`, km: pickThermal.roundTripKm },
+      { label: "29.01 Ужгород (замок, центр + Деца у нотаря)", km: pickUzh.roundTripKm },
+      { label: `30.01 Квадроцикли (${getSpotNameById(state.picks.quads)})`, km: pickQuad.roundTripKm },
+      { label: "По Мукачеву (Паланок, Шенборни, магазини)", km: P.localReserveKm }
+    ].map(t => ({ ...t, ...calcFuel(t.km) }));
+
+    const zakTotalKm = zakTrips.reduce((s, t) => s + t.km, 0);
+    const zakOneCarLiters = zakTrips.reduce((s, t) => s + t.liters, 0);
+    const zakOneCarCost = zakTrips.reduce((s, t) => s + t.cost, 0);
+    const zakFuelPerPair = state.calc.sharedCarOnTrips ? zakOneCarCost / 2 : zakOneCarCost;
+    const zakLitersPerPair = state.calc.sharedCarOnTrips ? zakOneCarLiters / 2 : zakOneCarLiters;
+
+    // 2. Long-distance roads
+    const vladRoadLegs = [
+      { label: "23.01 • Дорога до Львова", km: Number(state.calc.vladHomeToLvivKm) || 0 },
+      { label: "25.01 • Львів → Мукачево (М06)", km: 235 },
+      { label: "31.01 • Мукачево → додому", km: Number(state.calc.vladReturnKm) || 0 }
+    ].map(l => ({ ...l, ...calcFuel(l.km) }));
+
+    const yarikRoadLegs = P.yarikRoadLegs.map(l => ({ ...l, ...calcFuel(l.km) }));
+
+    const vladRoadCost = vladRoadLegs.reduce((s, l) => s + l.cost, 0);
+    const vladRoadLiters = vladRoadLegs.reduce((s, l) => s + l.liters, 0);
+    const vladRoadKm = vladRoadLegs.reduce((s, l) => s + l.km, 0);
+
+    const yarikRoadCost = yarikRoadLegs.reduce((s, l) => s + l.cost, 0);
+    const yarikRoadLiters = yarikRoadLegs.reduce((s, l) => s + l.liters, 0);
+    const yarikRoadKm = yarikRoadLegs.reduce((s, l) => s + l.km, 0);
+
+    // 3. Shared Zakarpattia accommodation + activities + food (per pair)
+    const mukachevoStayPair = 12150 / 2; // 6075
+    const extraNightPair = state.calc.includeExtraNight ? state.calc.extraNightTotal / 2 : 0;
+    const zakFoodPair = state.calc.foodPerCoupleDay * 6; // 25–31.01 (6 днів)
+
+    const activityRows = [
+      { name: "🏨 Житло Мукачево (25–30.01, Booking)", sub: "Підтверджено: 12 150 грн за 5 ночей", pair: mukachevoStayPair },
+      ...(state.calc.includeExtraNight
+        ? [{ name: "🏨 Ніч 30→31.01 (Поляна або +1 ніч Мукачево)", sub: "Орієнтовна оцінка на 4-х", pair: extraNightPair }]
+        : []),
+      { name: `🔥 26.01 Чани — ${getSpotNameById(state.picks.chany)}`, sub: pickChan.priceNote, pair: pickChan.pricePair },
+      { name: `🏂 27.01 Гори — ${getSpotNameById(state.picks.mountains)}`, sub: pickMountain.priceNote, pair: pickMountain.pricePair },
+      { name: `♨️ 28.01 Термали — ${getSpotNameById(state.picks.thermal)}`, sub: pickThermal.priceNote, pair: pickThermal.pricePair },
+      { name: "🏰 29.01 Ужгород (Замок, Скансен, кава/торт)", sub: pickUzh.priceNote, pair: pickUzh.pricePair },
+      { name: `🚜 30.01 Квадроцикли — ${getSpotNameById(state.picks.quads)}`, sub: pickQuad.priceNote, pair: pickQuad.pricePair },
+      { name: "🍽️ Харчування на Закарпатті (6 днів)", sub: `${formatUAH(state.calc.foodPerCoupleDay)}/день на пару`, pair: zakFoodPair },
+      {
+        name: "⛽ Паливо на поїздки по Закарпаттю",
+        sub: state.calc.sharedCarOnTrips
+          ? `1 авто на 4-х (~${zakLitersPerPair.toFixed(1)} л з пари)`
+          : `Окреме авто (~${zakLitersPerPair.toFixed(1)} л з пари)`,
+        pair: zakFuelPerPair
+      }
+    ];
+
+    const sharedTotalPair = activityRows.reduce((s, r) => s + r.pair, 0);
+
+    // Full trip totals per couple (including Lviv / Ternopil + long roads)
+    const vladExtra = 3500 + state.calc.foodPerCoupleDay * 2 + vladRoadCost; // Lviv Booking + 2 days food + road fuel
+    const yarikExtra = state.calc.ternopilNight + state.calc.foodPerCoupleDay * 1 + yarikRoadCost; // Ternopil + 1 road day food + road fuel
+
+    return {
+      activityRows,
+      sharedTotalPair,
+      vladTotal: sharedTotalPair + vladExtra,
+      vladExtra,
+      yarikTotal: sharedTotalPair + yarikExtra,
+      yarikExtra,
+      zakTrips,
+      zakTotalKm,
+      zakOneCarLiters,
+      zakOneCarCost,
+      zakFuelPerPair,
+      vladRoadLegs,
+      vladRoadKm,
+      vladRoadLiters,
+      vladRoadCost,
+      yarikRoadLegs,
+      yarikRoadKm,
+      yarikRoadLiters,
+      yarikRoadCost
+    };
+  }
+
+  function renderBudget() {
+    const b = computeBudgetData();
+
+    // KPI summary cards
+    document.getElementById("budget-summary-cards").innerHTML = `
+      <div class="kpi-card accent">
+        <span class="kpi-label">🏔️ Спільне Закарпаття (на 1 пару)</span>
+        <span class="kpi-value">${formatUAH(b.sharedTotalPair)}</span>
+        <span class="kpi-sub">Житло + усі активності + їжа + паливо по Закарпаттю (${formatUAH(b.sharedTotalPair * 2)} на 4-х)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">🚗 Влад та Альона (повний тур 23–31.01)</span>
+        <span class="kpi-value">${formatUAH(b.vladTotal)}</span>
+        <span class="kpi-sub">Включно зі Львовом (3 500 грн + 2 дні їжі) та дорогою (${b.vladRoadKm} км / ~${b.vladRoadLiters.toFixed(0)} л)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">🚙 Ярик та Віка (повний тур 25–31.01)</span>
+        <span class="kpi-value">${formatUAH(b.yarikTotal)}</span>
+        <span class="kpi-sub">Включно з Тернополем (~2 000 грн) та дорогою з Черкас (${b.yarikRoadKm} км / ~${b.yarikRoadLiters.toFixed(0)} л)</span>
+      </div>
+    `;
+
+    // Activities table
+    document.getElementById("activities-budget-body").innerHTML =
+      b.activityRows.map(r => `
+        <tr>
+          <td>
+            <strong>${escapeHTML(r.name)}</strong>
+            <span class="table-sub">${escapeHTML(r.sub)}</span>
+          </td>
+          <td class="num">${formatUAH(r.pair)}</td>
+          <td class="num">${formatUAH(r.pair * 2)}</td>
+        </tr>
+      `).join("") + `
+        <tr class="total-row">
+          <td>Разом по Закарпаттю</td>
+          <td class="num">${formatUAH(b.sharedTotalPair)}</td>
+          <td class="num">${formatUAH(b.sharedTotalPair * 2)}</td>
+        </tr>
+      `;
+
+    // Zakarpattia fuel table
+    document.getElementById("fuel-zakarpattia-note").textContent = state.calc.sharedCarOnTrips
+      ? `Режим: 1 авто на чотирьох (${state.calc.fuelConsumption} л/100 км × ${state.calc.fuelPrice} грн/л) — витрати ділимо навпіл (~${formatUAH(b.zakFuelPerPair)} з пари).`
+      : `Режим: кожна пара на своєму авто (${state.calc.fuelConsumption} л/100 км × ${state.calc.fuelPrice} грн/л) — по ${formatUAH(b.zakFuelPerPair)} з кожного авто.`;
+
+    document.getElementById("fuel-zakarpattia-body").innerHTML =
+      b.zakTrips.map(t => `
+        <tr>
+          <td>${escapeHTML(t.label)}</td>
+          <td class="num">${t.km} км</td>
+          <td class="num">${t.liters.toFixed(1)} л</td>
+          <td class="num">${formatUAH(t.cost)}</td>
+        </tr>
+      `).join("") + `
+        <tr class="total-row">
+          <td>Разом на 1 авто по Закарпаттю</td>
+          <td class="num">${b.zakTotalKm} км</td>
+          <td class="num">${b.zakOneCarLiters.toFixed(1)} л</td>
+          <td class="num">${formatUAH(b.zakOneCarCost)}</td>
+        </tr>
+      `;
+
+    // Vlad road fuel table
+    document.getElementById("fuel-vlad-body").innerHTML =
+      b.vladRoadLegs.map(l => `
+        <tr>
+          <td>${escapeHTML(l.label)}</td>
+          <td class="num">${l.km} км</td>
+          <td class="num">${l.liters.toFixed(1)} л</td>
+          <td class="num">${formatUAH(l.cost)}</td>
+        </tr>
+      `).join("") + `
+        <tr class="total-row">
+          <td>Разом дорога (Влад + Альона)</td>
+          <td class="num">${b.vladRoadKm} км</td>
+          <td class="num">${b.vladRoadLiters.toFixed(1)} л</td>
+          <td class="num">${formatUAH(b.vladRoadCost)}</td>
+        </tr>
+      `;
+
+    // Yarik road fuel table
+    document.getElementById("fuel-yarik-body").innerHTML =
+      b.yarikRoadLegs.map(l => `
+        <tr>
+          <td>${escapeHTML(l.label)}</td>
+          <td class="num">${l.km} км</td>
+          <td class="num">${l.liters.toFixed(1)} л</td>
+          <td class="num">${formatUAH(l.cost)}</td>
+        </tr>
+      `).join("") + `
+        <tr class="total-row">
+          <td>Разом дорога (Ярик + Віка)</td>
+          <td class="num">${b.yarikRoadKm} км</td>
+          <td class="num">${b.yarikRoadLiters.toFixed(1)} л</td>
+          <td class="num">${formatUAH(b.yarikRoadCost)}</td>
+        </tr>
+      `;
+  }
+
+  function initBudgetInputs() {
+    const l100 = document.getElementById("calc-l100");
+    const price = document.getElementById("calc-fuel-price");
+    const food = document.getElementById("calc-food");
+    const carMode = document.getElementById("calc-car-mode");
+    const extraNight = document.getElementById("calc-extra-night");
+    const vladToLviv = document.getElementById("calc-vlad-to-lviv");
+    const vladReturn = document.getElementById("calc-vlad-return");
+
+    l100.value = state.calc.fuelConsumption;
+    price.value = state.calc.fuelPrice;
+    food.value = state.calc.foodPerCoupleDay;
+    carMode.value = state.calc.sharedCarOnTrips ? "shared" : "two";
+    extraNight.checked = Boolean(state.calc.includeExtraNight);
+    vladToLviv.value = state.calc.vladHomeToLvivKm;
+    vladReturn.value = state.calc.vladReturnKm;
+
+    const onUpdate = () => {
+      state.calc.fuelConsumption = Math.max(1, parseFloat(l100.value) || 8.5);
+      state.calc.fuelPrice = Math.max(1, parseFloat(price.value) || 58);
+      state.calc.foodPerCoupleDay = Math.max(0, parseFloat(food.value) || 1400);
+      state.calc.sharedCarOnTrips = carMode.value === "shared";
+      state.calc.includeExtraNight = extraNight.checked;
+      state.calc.vladHomeToLvivKm = Math.max(0, parseFloat(vladToLviv.value) || 0);
+      state.calc.vladReturnKm = Math.max(0, parseFloat(vladReturn.value) || 0);
+      saveJSON(STORAGE_KEYS.calc, state.calc);
+      renderBudget();
+    };
+
+    [l100, price, food, carMode, extraNight, vladToLviv, vladReturn].forEach(el => {
+      el.addEventListener("input", onUpdate);
+      el.addEventListener("change", onUpdate);
+    });
+  }
+
   // 8. PICKS SUMMARY & TODOS
   function getSpotNameById(id) {
     const spot = getAllMapSpots().find(s => s.id === id);
@@ -690,6 +937,7 @@
         saveJSON(STORAGE_KEYS.picks, state.picks);
         renderDays();
         renderPicksSummary();
+        renderBudget();
         if (state.activeCategory === "all") updateMapMarkers("all");
         return;
       }
@@ -801,6 +1049,7 @@
     // Copy chat summary
     document.getElementById("btn-copy-chat").addEventListener("click", async () => {
       const pendingTodos = state.todos.filter(t => !t.done).slice(0, 5);
+      const b = computeBudgetData();
       const lines = [
         `❄️ Відпустка Зима 2027 (23–31 січня)`,
         `🗳️ Вибір від: ${state.voter}`,
@@ -808,6 +1057,7 @@
         ...Object.entries(VOTE_LABELS).map(([k, label]) => `${label}: ${getSpotNameById(state.picks[k])}`),
         `🏰 29.01 Ужгород: Замок + Скансен + Корзо + Липова алея + Деца у нотаря`,
         ``,
+        `💰 Орієнтовний бюджет (Закарпаття на 1 пару): ~${formatUAH(b.sharedTotalPair)} (паливо по Закарпаттю: ${b.zakTotalKm} км / ~${b.zakOneCarLiters.toFixed(1)} л)`,
         `🏨 Житло (Booking): Львів (23–25.01) ✓, Мукачево вул. Пушкіна, 3 (25–30.01) ✓`,
         `⚠️ Нагадування: вирішити ніч 30→31.01 (Поляна або +1 ніч у Мукачеві)`,
         pendingTodos.length ? `\n📌 Ще в планах:\n` + pendingTodos.map(t => `• ${t.text}`).join("\n") : ""
@@ -848,6 +1098,8 @@
   renderDays();
   renderUzhhorod();
   renderBackup();
+  initBudgetInputs();
+  renderBudget();
   renderPicksSummary();
   renderTodos();
   initMap();

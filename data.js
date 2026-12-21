@@ -569,5 +569,50 @@ window.TRIP_DATA = {
     { id: "todo-7", text: "Додати Ярика, Віку та Альону в Google Календар «Відпустка. Зима 2027»", group: "Організація", done: false },
     { id: "todo-8", text: "Перевірити авто перед горами: зимова гума, омивайка -20°C, щітка, зарядки", group: "Авто", done: false },
     { id: "todo-9", text: "Узяти з собою: купальники, капці, рушники/халати (для чанів і термал) + термобілизну", group: "Речі", done: false }
-  ]
+  ],
+
+  pricing: {
+    defaults: {
+      fuelConsumption: 8.5, // л / 100 км
+      fuelPrice: 58,        // грн / л
+      sharedCarOnTrips: true,
+      foodPerCoupleDay: 1400, // грн/день на пару (кафе, сніданки, бограч, глінтвейн)
+      includeExtraNight: true,
+      extraNightTotal: 3200,  // ніч 30→31.01 на 4-х (Поляна або +1 ніч у Мукачеві)
+      ternopilNight: 2000,    // орієнтовно для Ярика та Віки
+      vladHomeToLvivKm: 540,  // орієнтовно до Львова (редаговане поле)
+      vladReturnKm: 780       // орієнтовно Мукачево → дім (редаговане поле)
+    },
+    // Ціни на 1 пару (2 особи) та реальний кілометраж туди+назад від вул. Пушкіна, 3
+    bySpotId: {
+      "chan-lovachka": { pricePair: 1400, priceNote: "~2 800 грн за 2–3 год на 4-х", roundTripKm: 7 },
+      "chan-yurko": { pricePair: 1300, priceNote: "~2 600 грн за 2–3 год на 4-х", roundTripKm: 5 },
+      "chan-relax-chynadiiovo": { pricePair: 1500, priceNote: "~3 000 грн за 2–3 год на 4-х", roundTripKm: 28 },
+      "chan-lumshory": { pricePair: 1600, priceNote: "~3 200 грн за чан на 4-х", roundTripKm: 112 },
+      "chan-voievodyno": { pricePair: 1900, priceNote: "~3 800 грн на 4-х + вхід у парк", roundTripKm: 92 },
+
+      "pylypets-hymba": { pricePair: 2800, priceNote: "Підйомник (~400 грн/ос) + прокат/скі-пас + Шипіт", roundTripKm: 168 },
+      "plai-resort": { pricePair: 3200, priceNote: "Підйомник + скі-пас / тюбінг (~1 600 грн/ос)", roundTripKm: 184 },
+      "izki-ozero-vita": { pricePair: 2700, priceNote: "Izki прокат/витяг + тюбінг Озеро Віта", roundTripKm: 186 },
+      "krasiia": { pricePair: 2600, priceNote: "Крісельний витяг + прокат/скі-пас", roundTripKm: 190 },
+      "slavske-zakhar": { pricePair: 2900, priceNote: "Канатка Захар Беркут + катання", roundTripKm: 220 },
+
+      "kosyno": { pricePair: 2000, priceNote: "~1 000 грн/ос (3 год / день + сауни)", roundTripKm: 78 },
+      "zhaivoronok": { pricePair: 1300, priceNote: "~650 грн/ос (термали + соляна)", roundTripKm: 60 },
+      "derenivska-kupil": { pricePair: 2200, priceNote: "~1 100 грн/ос (Срібні Терми + SPA)", roundTripKm: 64 },
+      "veliatyno": { pricePair: 1200, priceNote: "~600 грн/ос (термальні басейни)", roundTripKm: 144 },
+
+      "uzh-castle": { pricePair: 1300, priceNote: "Замок + Скансен (~320 грн/ос) + кава/торт", roundTripKm: 92 },
+
+      "quad-polyana": { pricePair: 2500, priceNote: "1 двомісний квадроцикл (~1–1.5 год)", roundTripKm: 68 },
+      "polyana-tour": { pricePair: 2400, priceNote: "1 двомісний квадроцикл (Оглядовий/Драйв)", roundTripKm: 66 },
+      "quad-dva-braty": { pricePair: 2800, priceNote: "1 двомісний квадроцикл (високогірний)", roundTripKm: 172 }
+    },
+    localReserveKm: 40, // поїздки по Мукачеву, Замок Паланок, Палац Шенборнів, магазини
+    yarikRoadLegs: [
+      { label: "25.01 • Черкаси → Тернопіль", km: 510 },
+      { label: "26.01 • Тернопіль → Мукачево", km: 320 },
+      { label: "31.01 • Мукачево → Черкаси (додому)", km: 830 }
+    ]
+  }
 };
