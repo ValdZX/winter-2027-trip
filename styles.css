@@ -41,7 +41,9 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.55;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sr-only {
@@ -1217,10 +1219,277 @@ body {
   .booking-meta {
     grid-template-columns: 1fr;
   }
-  .day-item > summary {
-    flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .container {
+    width: min(1140px, 100% - 1.25rem);
   }
+
+  .main-content {
+    padding: 1.35rem 0 2.5rem;
+    gap: 2.15rem;
+  }
+
+  /* Hero mobile ergonomics */
+  .hero {
+    padding: 1.45rem 0 1.75rem;
+  }
+
+  .hero-stats {
+    gap: 0.55rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .stat-card {
+    padding: 0.7rem 0.8rem;
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .hero-actions .btn-primary {
+    grid-column: 1 / -1;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.86rem;
+  }
+
+  /* Sticky nav compact & thumb-friendly */
+  .sticky-nav-inner {
+    padding: 0.5rem 0;
+    gap: 0.35rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sticky-nav a {
+    font-size: 0.82rem;
+    padding: 0.45rem 0.75rem;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form inputs */
+  .input,
+  select.input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .input-xs {
+    width: 96px;
+    min-height: 38px;
+  }
+
+  .card {
+    padding: 1rem;
+    border-radius: 14px;
+  }
+
+  /* Map & filters on mobile: single scrollable row instead of tall wrapped wall */
+  .map-quick-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.15rem;
+  }
+
+  .map-quick-actions::-webkit-scrollbar,
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .map-quick-actions .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.2rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 38px;
+  }
+
+  .route-bar {
+    padding: 0.75rem 0.9rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .route-bar-actions {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .route-bar-actions .btn {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .trip-map {
+    height: 330px;
+  }
+
+  .map-legend {
+    padding: 0.65rem 0.9rem;
+    font-size: 0.78rem;
+  }
+
+  /* Schedule header & segmented Plan A / Plan B */
+  .plan-switcher {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .plan-btn {
+    text-align: center;
+    padding: 0.55rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .toolbar-btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toolbar-btns .btn {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  /* Clean 2-row grid for accordion summary on small screens */
+  .day-item > summary {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .day-date-badge {
+    min-width: 58px;
+    padding: 0.25rem 0.45rem;
+  }
+
   .day-tag {
-    margin-left: auto;
+    justify-self: end;
+    font-size: 0.72rem;
+    padding: 0.22rem 0.55rem;
+  }
+
+  .day-summary-main {
+    grid-column: 1 / -1;
+    padding-top: 0.15rem;
+  }
+
+  .day-summary-title {
+    font-size: 0.96rem;
+    line-height: 1.3;
+  }
+
+  .day-body {
+    padding: 0 0.9rem 1rem;
+  }
+
+  .locations-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .loc-actions,
+  .card-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .loc-actions .btn,
+  .card-links .btn {
+    width: 100%;
+    min-height: 40px;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  /* Uzhhorod & Budget mobile polish */
+  .uzhhorod-banner {
+    padding: 1rem;
+    border-radius: 16px;
+  }
+
+  .uzhhorod-banner .btn-primary {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .controls-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .data-table {
+    font-size: 0.8rem;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 0.5rem 0.35rem;
+  }
+
+  .inline-km-row {
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .inline-km-row label {
+    justify-content: space-between;
+  }
+
+  .pick-row {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .share-actions {
+    flex-direction: column;
+  }
+
+  .share-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .todo-form {
+    flex-direction: column;
+  }
+
+  .todo-form .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .footer {
+    padding: 1.25rem 0 calc(1.75rem + env(safe-area-inset-bottom));
   }
 }
