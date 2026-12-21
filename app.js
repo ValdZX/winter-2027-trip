@@ -7,7 +7,7 @@
     todos: "trip2027_todos_v1",
     uzh: "trip2027_uzh_v1",
     voter: "trip2027_voter_v1",
-    calc: "trip2027_calc_v1"
+    calc: "trip2027_calc_v2"
   };
 
   const VOTE_LABELS = {
@@ -877,7 +877,7 @@
 
     const onUpdate = () => {
       state.calc.fuelConsumption = Math.max(1, parseFloat(l100.value) || 8.5);
-      state.calc.fuelPrice = Math.max(1, parseFloat(price.value) || 58);
+      state.calc.fuelPrice = Math.max(1, parseFloat(price.value) || 90);
       state.calc.foodPerCoupleDay = Math.max(0, parseFloat(food.value) || 1400);
       state.calc.sharedCarOnTrips = carMode.value === "shared";
       state.calc.includeExtraNight = extraNight.checked;

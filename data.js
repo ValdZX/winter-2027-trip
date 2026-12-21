@@ -574,7 +574,7 @@ window.TRIP_DATA = {
   pricing: {
     defaults: {
       fuelConsumption: 8.5, // л / 100 км
-      fuelPrice: 58,        // грн / л
+      fuelPrice: 90,        // грн / л
       sharedCarOnTrips: true,
       foodPerCoupleDay: 1400, // грн/день на пару (кафе, сніданки, бограч, глінтвейн)
       includeExtraNight: true,
