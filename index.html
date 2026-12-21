@@ -4,106 +4,108 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0e2a4a">
   <title>Карпати &amp; Закарпаття 2027 — Влад, Альона, Ярик і Віка</title>
   <meta name="description" content="Інтерактивний план зимової відпустки в Карпатах та на Закарпатті (23–31 січня 2027) для Влада, Альони, Ярика та Віки.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="hero" id="top">
+    <div class="hero-snow" aria-hidden="true"></div>
     <div class="hero-inner container">
       <div class="hero-top-bar">
-        <span class="pill pill-accent">❄️ Зима 2027 • 23–31 січня</span>
-        <span class="pill pill-subtle" id="countdown-pill">Завантаження відліку…</span>
+        <span class="pill pill-glass">❄️ 23–31 січня 2027</span>
+        <span class="pill pill-glass" id="countdown-pill">Рахуємо дні…</span>
       </div>
 
-      <p class="hero-kicker">Привіт, бандо! Час планувати наш найкращий зимовий тиждень</p>
-      <h1 class="hero-title">Карпати &amp; Закарпаття 2027</h1>
+      <h1 class="hero-title">Карпати <span>&amp;</span> Закарпаття</h1>
       <p class="hero-subtitle">
-        <strong>Влад та Альона</strong> + <strong>Ярик та Віка</strong> • 2 авто • база в центрі Мукачева • чани, гори, термали, день в Ужгороді та квадроцикли
+        Влад і Альона + Ярик і Віка. Два авто, база в центрі Мукачева, чани, гори, термали, Ужгород і квадроцикли.
       </p>
 
       <div class="hero-stats" aria-label="Коротко про поїздку">
         <div class="stat-card">
           <span class="stat-num">9</span>
-          <span class="stat-label">днів пригод</span>
+          <span class="stat-label">днів</span>
         </div>
         <div class="stat-card">
           <span class="stat-num">4</span>
-          <span class="stat-label">учасники • 2 авто</span>
+          <span class="stat-label">учасники</span>
         </div>
         <div class="stat-card">
-          <span class="stat-num">2</span>
-          <span class="stat-label">броні Booking</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-num">~45 хв</span>
-          <span class="stat-label">до Ужгорода і термал</span>
+          <span class="stat-num" id="hero-picks-count">0/4</span>
+          <span class="stat-label">обрано локацій</span>
         </div>
       </div>
 
       <div class="hero-actions">
-        <a href="#schedule" class="btn btn-primary">🗓️ План по днях</a>
-        <a href="#map-section" class="btn btn-secondary">🗺️ Карта і маршрути</a>
-        <a href="#budget" class="btn btn-secondary">💰 Бюджет і паливо</a>
-        <a href="#uzhhorod" class="btn btn-secondary">🏰 Ужгород</a>
-        <a href="#share-section" class="btn btn-outline">🗳️ Вибір і чек-лист</a>
+        <button type="button" class="btn btn-primary btn-lg" data-open-wizard>🧭 Обрати локації</button>
+        <a href="#today" class="btn btn-glass btn-lg">Що далі →</a>
       </div>
     </div>
+    <svg class="hero-mountains" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 160 L0 110 L120 70 L210 98 L330 38 L450 92 L560 60 L690 112 L820 48 L930 84 L1050 30 L1180 96 L1290 66 L1440 104 L1440 160 Z" fill="currentColor" opacity="0.35"/>
+      <path d="M0 160 L0 128 L150 96 L260 122 L380 80 L520 126 L640 100 L760 132 L900 90 L1020 124 L1150 86 L1280 120 L1440 98 L1440 160 Z" fill="currentColor"/>
+    </svg>
   </header>
 
   <nav class="sticky-nav" aria-label="Навігація сторінкою">
     <div class="container sticky-nav-inner">
-      <a href="#bookings">🏨 Житло</a>
-      <a href="#couples">🚗 Екіпажі</a>
-      <a href="#map-section">🗺️ Карта</a>
-      <a href="#schedule">🗓️ Розклад</a>
-      <a href="#uzhhorod">🏰 Ужгород</a>
-      <a href="#budget">💰 Бюджет і паливо</a>
-      <a href="#backup">🌧️ План Б</a>
-      <a href="#share-section">✅ Голосування</a>
+      <a href="#today">Сьогодні</a>
+      <a href="#schedule">Розклад</a>
+      <a href="#map-section">Карта</a>
+      <a href="#bookings">Житло</a>
+      <a href="#couples">Екіпажі</a>
+      <a href="#uzhhorod">Ужгород</a>
+      <a href="#budget">Бюджет</a>
+      <a href="#backup">План Б</a>
+      <a href="#share-section">Чек-лист</a>
     </div>
   </nav>
 
   <main class="container main-content">
-    <!-- 1. БРОНЮВАННЯ BOOKING.COM -->
-    <section id="bookings" class="section" aria-labelledby="bookings-heading">
-      <div class="section-head">
-        <div>
-          <span class="section-eyebrow">Підтверджене житло</span>
-          <h2 id="bookings-heading">Наші бронювання на Booking.com</h2>
-        </div>
-        <p class="section-note">Усі маршрути на карті прокладені саме від наших адрес. Приватні PIN-коди та номери броней приховані для безпеки.</p>
-      </div>
-      <div id="bookings-grid" class="grid-2"></div>
+    <section id="today" class="section" aria-labelledby="today-heading">
+      <div id="today-panel" class="today-panel"></div>
     </section>
 
-    <!-- 2. ЕКІПАЖІ ТА ЛОГІСТИКА -->
-    <section id="couples" class="section" aria-labelledby="couples-heading">
-      <div class="section-head">
+    <section id="schedule" class="section" aria-labelledby="schedule-heading">
+      <div class="section-head schedule-head">
         <div>
-          <span class="section-eyebrow">Логістика на авто</span>
-          <h2 id="couples-heading">Хто, звідки і як їде</h2>
+          <span class="section-eyebrow">23–31 січня</span>
+          <h2 id="schedule-heading">План по днях</h2>
         </div>
-        <p class="section-note">Зустрічаємось у вівторок 26 січня в центрі Мукачева (вул. Пушкіна, 3) — і одразу ввечері в чани!</p>
+        <div class="plan-switcher" role="group" aria-label="Перемикач режиму плану">
+          <button type="button" class="plan-btn active" data-plan-mode="A" aria-pressed="true">☀️ План А</button>
+          <button type="button" class="plan-btn" data-plan-mode="B" aria-pressed="false">🌧️ План Б (негода)</button>
+        </div>
       </div>
-      <div id="couples-grid" class="grid-2"></div>
+
+      <div class="schedule-toolbar">
+        <div id="picks-strip" class="picks-strip" aria-label="Обрані локації"></div>
+        <div class="toolbar-btns">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-today" hidden>📍 Сьогодні</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-expand-all">Розгорнути всі</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-collapse-all">Згорнути</button>
+        </div>
+      </div>
+
+      <div id="days-list" class="days-list"></div>
     </section>
 
-    <!-- 3. ІНТЕРАКТИВНА КАРТА -->
     <section id="map-section" class="section" aria-labelledby="map-heading">
       <div class="section-head">
         <div>
-          <span class="section-eyebrow">Інтерактивна навігація</span>
-          <h2 id="map-heading">Карта локацій і маршрутів</h2>
+          <span class="section-eyebrow">Усе на одній карті</span>
+          <h2 id="map-heading">Карта і маршрути</h2>
         </div>
         <div class="map-quick-actions">
-          <button type="button" class="btn btn-sm btn-secondary" id="btn-focus-zakarpattia">⛰️ Все Закарпаття</button>
-          <button type="button" class="btn btn-sm btn-secondary" id="btn-focus-uzhhorod">🏰 Піший Ужгород</button>
-          <button type="button" class="btn btn-sm btn-secondary" id="btn-focus-roads">🚗 Дорога з Львова/Тернополя</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-focus-zakarpattia">⛰️ Закарпаття</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-focus-uzhhorod">🏰 Піший Ужгород</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-focus-roads">🚗 Дорога на базу</button>
         </div>
       </div>
 
@@ -112,161 +114,157 @@
       <div class="map-shell">
         <div id="route-bar" class="route-bar" aria-live="polite">
           <div class="route-bar-info">
-            <span class="route-bar-label" id="route-bar-title">🚗 Прокладаємо реальні автомаршрути від Мукачева (вул. Пушкіна, 3)…</span>
-            <span class="route-bar-meta" id="route-bar-meta">Натисніть на будь-яку точку на карті, щоб побачити точний шлях по дорогах</span>
+            <span class="route-bar-label" id="route-bar-title">Маршрути від квартири в Мукачеві</span>
+            <span class="route-bar-meta" id="route-bar-meta">Торкніться точки на карті, щоб побачити дорогу і кілометраж</span>
           </div>
           <div class="route-bar-actions">
-            <a id="route-gmaps-btn" class="btn btn-sm btn-primary" href="https://www.google.com/maps/dir/?api=1&origin=48.4414,22.7184&destination=48.6210,22.3060&travelmode=driving" target="_blank" rel="noopener">📍 Маршрут у Google Maps</a>
+            <a id="route-gmaps-btn" class="btn btn-sm btn-primary" href="https://www.google.com/maps/dir/?api=1&origin=48.4414,22.7184&destination=48.6210,22.3060&travelmode=driving" target="_blank" rel="noopener">📍 Google Maps</a>
             <a id="route-waze-btn" class="btn btn-sm btn-secondary" href="https://waze.com/ul?ll=48.6210,22.3060&navigate=yes" target="_blank" rel="noopener">🧭 Waze</a>
           </div>
         </div>
         <div id="trip-map" class="trip-map" aria-label="Інтерактивна карта Закарпаття та маршрутів"></div>
         <div class="map-legend">
-          <span><strong>Реальні маршрути по дорогах</strong> прокладаються від нашої квартири (Мукачево, вул. Пушкіна, 3). Перемикайте шари (Карта / Супутник) у правому верхньому кутку карти.</span>
-          <span>Клік по маркеру покаже точний маршрут, кілометраж і кнопку <strong>Google Maps</strong>.</span>
+          <span>Маршрути прокладені по реальних дорогах від квартири (Мукачево, вул. Пушкіна, 3).</span>
+          <span>Шари «Карта / Рельєф / Супутник» — у правому верхньому куті.</span>
         </div>
       </div>
     </section>
 
-    <!-- 4. АКТУАЛІЗОВАНИЙ ПЛАН ПО ДНЯХ -->
-    <section id="schedule" class="section" aria-labelledby="schedule-heading">
-      <div class="section-head schedule-head">
+    <section id="bookings" class="section" aria-labelledby="bookings-heading">
+      <div class="section-head">
         <div>
-          <span class="section-eyebrow">Актуалізований розклад • 23–31 січня</span>
-          <h2 id="schedule-heading">Наш план по днях</h2>
+          <span class="section-eyebrow">Booking.com</span>
+          <h2 id="bookings-heading">Житло</h2>
         </div>
-        <div class="plan-switcher" role="group" aria-label="Перемикач режиму плану">
-          <button type="button" class="plan-btn active" data-plan-mode="A" aria-pressed="true">☀️ План А (основний)</button>
-          <button type="button" class="plan-btn" data-plan-mode="B" aria-pressed="false">🌧️ План Б (негода)</button>
-        </div>
+        <p class="section-note">PIN-коди та номери броней тут не показуємо.</p>
       </div>
-
-      <div class="schedule-toolbar">
-        <p class="section-note">Обирайте улюблені локації кнопкою <strong>«Обрати»</strong> — вибір збережеться автоматично, і ним можна поділитися в чаті.</p>
-        <div class="toolbar-btns">
-          <button type="button" class="btn btn-sm btn-primary" id="btn-today" hidden>📍 Сьогодні</button>
-          <button type="button" class="btn btn-sm btn-outline" id="btn-expand-all">Розгорнути всі дні</button>
-          <button type="button" class="btn btn-sm btn-outline" id="btn-collapse-all">Згорнути всі</button>
-        </div>
-      </div>
-
-      <div id="days-list" class="days-list"></div>
+      <div id="bookings-grid" class="grid-2"></div>
     </section>
 
-    <!-- 5. ОКРЕМИЙ ГІД ПО УЖГОРОДУ -->
+    <section id="couples" class="section" aria-labelledby="couples-heading">
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">Логістика</span>
+          <h2 id="couples-heading">Хто, звідки і як їде</h2>
+        </div>
+        <p class="section-note">Збираємось у вівторок 26.01 на Пушкіна, 3 — і ввечері в чани.</p>
+      </div>
+      <div id="couples-grid" class="grid-2"></div>
+    </section>
+
     <section id="uzhhorod" class="section uzhhorod-banner" aria-labelledby="uzhhorod-heading">
       <div class="section-head">
         <div>
-          <span class="section-eyebrow">Новий повноцінний день • П'ятниця, 29 січня</span>
-          <h2 id="uzhhorod-heading">Що подивитися в Ужгороді за один день</h2>
+          <span class="section-eyebrow">П'ятниця, 29 січня</span>
+          <h2 id="uzhhorod-heading">Ужгород за один день</h2>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-uzhhorod-map">🗺️ Відкрити маршрут Ужгорода на карті</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-uzhhorod-map">🗺️ Маршрут на карті</button>
       </div>
 
       <p class="uzh-intro">
-        Їхати з нашої квартири в Мукачеві всього <strong>45 хвилин (~42 км)</strong>. Найзручніше припаркуватись біля <strong>вул. Капітульної</strong> або <strong>пл. Жупанатської</strong> і пройтись красивим кільцевим пішохідним маршрутом, а перед виїздом додому заскочити на бограч у «Децу у нотаря».
+        Від квартири ~50 хвилин (44 км). Паркуємось біля <strong>вул. Капітульної</strong> чи <strong>пл. Жупанатської</strong>, гуляємо колом пішки, а дорогою назад — бограч у «Деці у нотаря».
       </p>
 
       <div class="uzh-grid">
         <div id="uzhhorod-stops" class="uzh-stops"></div>
         <aside class="uzh-checklist-card">
-          <h3>🎯 Міні-челендж на день в Ужгороді</h3>
-          <p class="small-muted">Відмічайте просто під час прогулянки з телефону:</p>
+          <h3>🎯 Міні-челендж</h3>
+          <p class="small-muted">Відмічайте прямо під час прогулянки:</p>
           <ul id="uzhhorod-checklist" class="check-list"></ul>
           <div class="tip-box">
-            <strong>🌧️ Якщо погода підведе:</strong> робимо ставку на Ужгородський замок, винні підвали «Совиного гнізда», кав'ярні на Корзо, а на зворотному шляху (20 хв від Ужгорода) гріємось у термалах «Деренівської Купелі»!
+            <strong>Якщо дощ:</strong> більше часу в замку-музеї, «Совиному гнізді» і кав'ярнях на Корзо, а дорогою назад — термали «Деренівської Купелі».
           </div>
         </aside>
       </div>
     </section>
 
-    <!-- 5.5 БЮДЖЕТ, ЦІНИ НА АКТИВНОСТІ ТА КАЛЬКУЛЯТОР ПАЛИВА -->
     <section id="budget" class="section" aria-labelledby="budget-heading">
       <div class="section-head">
         <div>
-          <span class="section-eyebrow">Фінанси та витрата пального</span>
-          <h2 id="budget-heading">Бюджет поїздки, ціни на активності та паливо</h2>
+          <span class="section-eyebrow">Гроші і пальне</span>
+          <h2 id="budget-heading">Бюджет</h2>
         </div>
-        <p class="section-note">Усі цифри перераховуються автоматично залежно від обраних локацій у голосуванні, витрати авто та ціни пального.</p>
+        <p class="section-note">Цифри перераховуються від обраних локацій і налаштувань нижче.</p>
       </div>
 
-      <div class="card budget-controls">
+      <div id="budget-summary-cards" class="budget-kpi-grid"></div>
+
+      <details class="card budget-controls fold" open>
+        <summary class="fold-summary">⚙️ Налаштування розрахунку</summary>
         <div class="controls-grid">
           <label class="control-field">
-            <span>⛽ Витрата авто (л / 100 км)</span>
-            <input id="calc-l100" class="input" type="number" min="4" max="20" step="0.5" value="8.5">
+            <span>Витрата авто, л/100 км</span>
+            <input id="calc-l100" class="input" type="number" inputmode="decimal" min="4" max="20" step="0.5" value="8.5">
           </label>
           <label class="control-field">
-            <span>💳 Ціна пального (грн / л)</span>
-            <input id="calc-fuel-price" class="input" type="number" min="25" max="200" step="1" value="90">
+            <span>Ціна пального, грн/л</span>
+            <input id="calc-fuel-price" class="input" type="number" inputmode="decimal" min="25" max="200" step="1" value="84">
           </label>
           <label class="control-field">
-            <span>🍽️ Їжа на пару (грн / день)</span>
-            <input id="calc-food" class="input" type="number" min="400" max="5000" step="100" value="1400">
+            <span>Їжа на пару, грн/день</span>
+            <input id="calc-food" class="input" type="number" inputmode="numeric" min="400" max="6000" step="100" value="1800">
           </label>
           <label class="control-field">
-            <span>🚗 Поїздки по Закарпаттю</span>
+            <span>Поїздки по Закарпаттю</span>
             <select id="calc-car-mode" class="input">
-              <option value="shared">1 авто на чотирьох (ділимо навпіл)</option>
-              <option value="two">Кожна пара на своєму авто</option>
+              <option value="shared">1 авто на чотирьох</option>
+              <option value="two">Кожна пара своїм авто</option>
             </select>
           </label>
         </div>
         <div class="controls-toggles">
           <label class="inline-check">
             <input id="calc-extra-night" type="checkbox" checked>
-            <span>Додати ніч 30→31.01 (~3 200 грн на 4-х, Поляна або +1 ніч у Мукачеві)</span>
+            <span>Врахувати ніч 30→31.01 (~3 200 грн на 4-х)</span>
           </label>
         </div>
-      </div>
-
-      <div id="budget-summary-cards" class="budget-kpi-grid"></div>
+      </details>
 
       <div class="grid-2 budget-tables-grid">
-        <div class="card">
-          <h3>🎟️ Житло та активності (за обраними локаціями)</h3>
-          <p class="small-muted">Змініть вибір локацій у розкладі — ціни тут оновляться автоматично.</p>
+        <details class="card fold" open>
+          <summary class="fold-summary">🎟️ Житло та активності</summary>
+          <p class="small-muted">✓ — ціну перевірено в грудні 2026, ≈ — оцінка.</p>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Стаття витрат</th>
-                  <th class="num">На 1 пару</th>
-                  <th class="num">На 4-х</th>
+                  <th>Стаття</th>
+                  <th class="num">Пара</th>
+                  <th class="num col-wide">На 4-х</th>
                 </tr>
               </thead>
               <tbody id="activities-budget-body"></tbody>
             </table>
           </div>
-        </div>
+        </details>
 
-        <div class="card">
-          <h3>⛽ Паливо по кожній поїздці на Закарпатті</h3>
-          <p class="small-muted" id="fuel-zakarpattia-note">Розрахунок туди + назад від квартири (Мукачево, вул. Пушкіна, 3).</p>
+        <details class="card fold" open>
+          <summary class="fold-summary">⛽ Пальне по Закарпаттю</summary>
+          <p class="small-muted" id="fuel-zakarpattia-note">Туди й назад від квартири.</p>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Поїздка (туди + назад)</th>
+                  <th>Поїздка</th>
                   <th class="num">Км</th>
-                  <th class="num">Паливо</th>
+                  <th class="num col-wide">Літри</th>
                   <th class="num">Сума</th>
                 </tr>
               </thead>
               <tbody id="fuel-zakarpattia-body"></tbody>
             </table>
           </div>
-        </div>
+        </details>
       </div>
 
-      <div class="card" style="margin-top:1.15rem">
-        <h3>🛣️ Паливо на далеку дорогу (до Закарпаття і назад)</h3>
+      <details class="card fold road-fuel-card" open>
+        <summary class="fold-summary">🛣️ Далека дорога</summary>
         <div class="grid-2 road-fuel-grid">
           <div>
-            <h4>🚗 Влад та Альона (Екіпаж №1)</h4>
+            <h4>🚗 Влад та Альона</h4>
             <div class="inline-km-row">
-              <label>До Львова (км): <input id="calc-vlad-to-lviv" class="input input-xs" type="number" min="0" max="1500" step="10" value="540"></label>
-              <label>Назад додому (км): <input id="calc-vlad-return" class="input input-xs" type="number" min="0" max="1500" step="10" value="780"></label>
+              <label>До Львова, км <input id="calc-vlad-to-lviv" class="input input-xs" type="number" inputmode="numeric" min="0" max="1500" step="10" value="540"></label>
+              <label>Назад додому, км <input id="calc-vlad-return" class="input input-xs" type="number" inputmode="numeric" min="0" max="1500" step="10" value="780"></label>
             </div>
             <div class="table-wrap">
               <table class="data-table">
@@ -274,7 +272,7 @@
                   <tr>
                     <th>Відрізок</th>
                     <th class="num">Км</th>
-                    <th class="num">Літри</th>
+                    <th class="num col-wide">Літри</th>
                     <th class="num">Сума</th>
                   </tr>
                 </thead>
@@ -284,15 +282,15 @@
           </div>
 
           <div>
-            <h4>🚙 Ярик та Віка (Екіпаж №2 • Черкаси)</h4>
-            <p class="small-muted" style="margin-bottom:0.65rem">Маршрут через Тернопіль (ночівля 25→26.01) та повернення додому.</p>
+            <h4>🚙 Ярик та Віка</h4>
+            <p class="small-muted">Через Тернопіль з ночівлею 25→26.01.</p>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>Відрізок</th>
                     <th class="num">Км</th>
-                    <th class="num">Літри</th>
+                    <th class="num col-wide">Літри</th>
                     <th class="num">Сума</th>
                   </tr>
                 </thead>
@@ -301,38 +299,38 @@
             </div>
           </div>
         </div>
-      </div>
+      </details>
     </section>
 
-    <!-- 6. ЗАПАСНІ ІДЕЇ / ПЛАН Б -->
     <section id="backup" class="section" aria-labelledby="backup-heading">
       <div class="section-head">
         <div>
-          <span class="section-eyebrow">Якщо погода або настрій зміняться</span>
-          <h2 id="backup-heading">Запасні ідеї та План Б поруч із Мукачевом</h2>
+          <span class="section-eyebrow">Якщо погода чи настрій зміняться</span>
+          <h2 id="backup-heading">План Б поруч із Мукачевом</h2>
         </div>
-        <p class="section-note">Усі ці локації — в межах 8–35 хвилин на авто від нашої бази.</p>
+        <p class="section-note">8–35 хвилин на авто від бази.</p>
       </div>
       <div id="backup-grid" class="grid-2"></div>
     </section>
 
-    <!-- 7. ГОЛОСУВАННЯ, ЧЕК-ЛИСТ ТА ПОДІЛИТИСЯ -->
     <section id="share-section" class="section" aria-labelledby="share-heading">
       <div class="section-head">
         <div>
-          <span class="section-eyebrow">Синхронізація екіпажів</span>
-          <h2 id="share-heading">Наш вибір локацій і чек-лист підготовки</h2>
+          <span class="section-eyebrow">Підготовка</span>
+          <h2 id="share-heading">Вибір і чек-лист</h2>
         </div>
       </div>
 
       <div class="grid-2 share-layout">
         <div class="card">
-          <h3>🗳️ Обрані локації (голосування)</h3>
-          <p class="small-muted">Натискайте «Обрати» в розкладі вище, а потім скиньте результат у спільний чат, щоб звіритись із другою парою.</p>
+          <div class="todo-header">
+            <h3>🗳️ Наш вибір</h3>
+            <button type="button" class="btn btn-sm btn-outline" data-open-wizard>Змінити</button>
+          </div>
           <div id="picks-summary" class="picks-summary"></div>
 
           <div class="voter-row">
-            <label for="voter-name">Хто заповнює вибір?</label>
+            <label for="voter-name">Хто ділиться вибором?</label>
             <select id="voter-name" class="input">
               <option value="Влад та Альона">Влад та Альона</option>
               <option value="Ярик та Віка">Ярик та Віка</option>
@@ -341,25 +339,36 @@
           </div>
 
           <div class="share-actions">
-            <button type="button" class="btn btn-primary" id="btn-copy-chat">📋 Скопіювати вибір у Telegram / чат</button>
-            <button type="button" class="btn btn-secondary" id="btn-copy-link">🔗 Посилання з нашим вибором</button>
+            <button type="button" class="btn btn-primary" id="btn-copy-chat">📋 Скопіювати для чату</button>
+            <button type="button" class="btn btn-secondary" id="btn-copy-link">🔗 Посилання з вибором</button>
           </div>
           <p id="share-feedback" class="share-feedback" role="status" aria-live="polite"></p>
         </div>
 
         <div class="card">
           <div class="todo-header">
-            <h3>✅ Чек-лист підготовки (To-Do)</h3>
+            <h3>✅ Чек-лист</h3>
             <span id="todo-progress" class="pill pill-subtle">0 / 0</span>
           </div>
+          <div class="progress" aria-hidden="true"><span id="todo-progress-bar"></span></div>
           <ul id="todo-list" class="check-list"></ul>
           <form id="todo-form" class="todo-form">
             <label class="sr-only" for="todo-input">Додати своє завдання</label>
-            <input id="todo-input" class="input" type="text" placeholder="Додати пункт (напр., взяти настільну гру)…" maxlength="140">
+            <input id="todo-input" class="input" type="text" placeholder="Додати пункт…" maxlength="140">
             <button type="submit" class="btn btn-secondary btn-sm">Додати</button>
           </form>
         </div>
       </div>
+    </section>
+
+    <section id="data-check" class="section" aria-labelledby="data-check-heading">
+      <details class="card fold">
+        <summary class="fold-summary">
+          <span>🔎 Актуальність даних</span>
+          <span class="fold-meta" id="data-checked-at"></span>
+        </summary>
+        <ul id="data-notes" class="data-notes"></ul>
+      </details>
     </section>
   </main>
 
@@ -369,6 +378,32 @@
       <a href="#top" class="btn btn-sm btn-outline">↑ Нагору</a>
     </div>
   </footer>
+
+  <nav class="tabbar" aria-label="Швидка навігація">
+    <a href="#today" data-tab="today"><span aria-hidden="true">📍</span>Сьогодні</a>
+    <a href="#schedule" data-tab="schedule"><span aria-hidden="true">🗓️</span>Дні</a>
+    <a href="#map-section" data-tab="map-section"><span aria-hidden="true">🗺️</span>Карта</a>
+    <a href="#budget" data-tab="budget"><span aria-hidden="true">💰</span>Бюджет</a>
+    <a href="#share-section" data-tab="share-section"><span aria-hidden="true">✅</span>Чек-лист</a>
+  </nav>
+
+  <dialog id="wizard" class="wizard" aria-labelledby="wizard-title">
+    <form method="dialog" class="wizard-inner">
+      <header class="wizard-head">
+        <div>
+          <span class="section-eyebrow" id="wizard-step-label">Крок 1 з 5</span>
+          <h2 id="wizard-title">Обираємо локації</h2>
+        </div>
+        <button type="submit" class="wizard-close" value="close" aria-label="Закрити">✕</button>
+      </header>
+      <div class="wizard-progress" aria-hidden="true"><span id="wizard-progress-bar"></span></div>
+      <div id="wizard-body" class="wizard-body"></div>
+      <footer class="wizard-foot">
+        <button type="button" class="btn btn-outline" id="wizard-back">← Назад</button>
+        <button type="button" class="btn btn-primary" id="wizard-next">Далі →</button>
+      </footer>
+    </form>
+  </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="data.js"></script>
