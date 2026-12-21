@@ -108,10 +108,20 @@
       <div id="map-filters" class="chip-row" role="group" aria-label="Фільтр локацій на карті"></div>
 
       <div class="map-shell">
+        <div id="route-bar" class="route-bar" aria-live="polite">
+          <div class="route-bar-info">
+            <span class="route-bar-label" id="route-bar-title">🚗 Прокладаємо реальні автомаршрути від Мукачева (вул. Пушкіна, 3)…</span>
+            <span class="route-bar-meta" id="route-bar-meta">Натисніть на будь-яку точку на карті, щоб побачити точний шлях по дорогах</span>
+          </div>
+          <div class="route-bar-actions">
+            <a id="route-gmaps-btn" class="btn btn-sm btn-primary" href="https://www.google.com/maps/dir/?api=1&origin=48.4414,22.7184&destination=48.6210,22.3060&travelmode=driving" target="_blank" rel="noopener">📍 Маршрут у Google Maps</a>
+            <a id="route-waze-btn" class="btn btn-sm btn-secondary" href="https://waze.com/ul?ll=48.6210,22.3060&navigate=yes" target="_blank" rel="noopener">🧭 Waze</a>
+          </div>
+        </div>
         <div id="trip-map" class="trip-map" aria-label="Інтерактивна карта Закарпаття та маршрутів"></div>
         <div class="map-legend">
-          <span><strong>Пунктирна лінія</strong> — орієнтовні промені від бази (Мукачево, вул. Пушкіна, 3).</span>
-          <span>Натисніть на будь-який маркер, щоб відкрити маршрут у <strong>Google Maps</strong> або <strong>Waze</strong>.</span>
+          <span><strong>Реальні маршрути по дорогах</strong> прокладаються від нашої квартири (Мукачево, вул. Пушкіна, 3). Перемикайте шари (Карта / Супутник) у правому верхньому кутку карти.</span>
+          <span>Клік по маркеру покаже точний маршрут, кілометраж і кнопку <strong>Google Maps</strong>.</span>
         </div>
       </div>
     </section>

@@ -28,7 +28,10 @@
   let map;
   let markersLayer;
   let routesLayer;
+  let activeRouteLayer;
+  let routeRenderToken = 0;
   const markerById = new Map();
+  const routeCache = new Map();
 
   function loadJSON(key, fallback) {
     try {
@@ -77,9 +80,59 @@
     return DATA.initialTodos.map(t => ({ ...t }));
   }
 
-  function gmapsUrl(coords, label) {
+  function gmapsUrl(coords, label, originCoords = null) {
     const [lat, lng] = coords;
-    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+    const originPart = originCoords ? `&origin=${originCoords[0]},${originCoords[1]}` : "";
+    return `https://www.google.com/maps/dir/?api=1${originPart}&destination=${lat},${lng}&travelmode=driving`;
+  }
+
+  function gmapsMultiUrl(points, mode = "driving") {
+    if (!points || points.length < 2) return "#";
+    const origin = `${points[0][0]},${points[0][1]}`;
+    const dest = `${points[points.length - 1][0]},${points[points.length - 1][1]}`;
+    const middle = points.slice(1, -1).map(p => `${p[0]},${p[1]}`).join("|");
+    const wp = middle ? `&waypoints=${encodeURIComponent(middle)}` : "";
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${wp}&travelmode=${mode}`;
+  }
+
+  function formatDuration(seconds) {
+    const mins = Math.round(seconds / 60);
+    if (mins < 60) return `${mins} хв`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m ? `${h} год ${m} хв` : `${h} год`;
+  }
+
+  async function fetchOSRMRoute(waypoints, profile = "driving") {
+    const key = `${profile}:${waypoints.map(p => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join(";")}`;
+    if (routeCache.has(key)) return routeCache.get(key);
+
+    const coordsStr = waypoints.map(p => `${p[1]},${p[0]}`).join(";");
+    const url = `https://router.project-osrm.org/route/v1/${profile}/${coordsStr}?overview=full&geometries=geojson`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("OSRM error");
+      const data = await res.json();
+      if (!data.routes || !data.routes.length) throw new Error("No route");
+      const r = data.routes[0];
+      const latLngs = r.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      const result = { latLngs, distanceKm: r.distance / 1000, durationSec: r.duration };
+      routeCache.set(key, result);
+      return result;
+    } catch {
+      return { latLngs: waypoints, distanceKm: null, durationSec: null, fallback: true };
+    }
+  }
+
+  function updateRouteBar({ title, meta, gmapsHref, wazeHref }) {
+    const titleEl = document.getElementById("route-bar-title");
+    const metaEl = document.getElementById("route-bar-meta");
+    const gBtn = document.getElementById("route-gmaps-btn");
+    const wBtn = document.getElementById("route-waze-btn");
+    if (titleEl) titleEl.textContent = title;
+    if (metaEl) metaEl.textContent = meta;
+    if (gBtn && gmapsHref) gBtn.href = gmapsHref;
+    if (wBtn && wazeHref) wBtn.href = wazeHref;
   }
 
   function wazeUrl(coords) {
@@ -193,16 +246,33 @@
     `).join("");
   }
 
-  // 4. MAP (LEAFLET)
+  // 4. MAP (LEAFLET + REAL OSRM ROAD ROUTING)
   function initMap() {
     map = L.map("trip-map", { scrollWheelZoom: false }).setView([48.55, 22.85], 9);
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 18
+    const voyagerLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+      maxZoom: 19
     }).addTo(map);
 
+    const satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri",
+      maxZoom: 18
+    });
+
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 19
+    });
+
+    L.control.layers(
+      { "🗺️ Карта": voyagerLayer, "🛰️ Супутник": satelliteLayer, "🧭 OpenStreetMap": osmLayer },
+      null,
+      { position: "topright" }
+    ).addTo(map);
+
     routesLayer = L.layerGroup().addTo(map);
+    activeRouteLayer = L.layerGroup().addTo(map);
     markersLayer = L.layerGroup().addTo(map);
 
     renderMapFilters();
@@ -237,9 +307,46 @@
     });
   }
 
-  function updateMapMarkers(category) {
+  async function drawHighlightedRoute(spot) {
+    if (!spot || spot.id === "mukachevo-base") return;
+    const baseCoords = DATA.meta.baseCoords;
+    const isFromOrigin = spot.id === "lviv-apartment" || spot.id === "ternopil-stop";
+    const waypoints = isFromOrigin ? [spot.coords, baseCoords] : [baseCoords, spot.coords];
+    const color = getCategoryColor(spot.category);
+
+    updateRouteBar({
+      title: `⏳ Прокладаємо маршрут по дорогах: ${isFromOrigin ? `${spot.name} → Мукачево` : `Мукачево → ${spot.name}`}…`,
+      meta: "Завантажуємо реальну геометрію доріг…",
+      gmapsHref: gmapsUrl(waypoints[1], spot.name, waypoints[0]),
+      wazeHref: wazeUrl(spot.coords)
+    });
+
+    const route = await fetchOSRMRoute(waypoints, "driving");
+    activeRouteLayer.clearLayers();
+
+    // Outer casing for crisp Google-Maps-like route look
+    L.polyline(route.latLngs, { color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(activeRouteLayer);
+    const poly = L.polyline(route.latLngs, { color, weight: 5, opacity: 0.95 }).addTo(activeRouteLayer);
+
+    const metaText = route.distanceKm
+      ? `🛣️ ${route.distanceKm.toFixed(1)} км по дорогах • ⏱️ ~${formatDuration(route.durationSec)} на авто`
+      : `📍 ${spot.driveFromBase || "Маршрут побудовано"}`;
+
+    updateRouteBar({
+      title: isFromOrigin ? `🚗 ${spot.name} → Мукачево (вул. Пушкіна, 3)` : `🚗 Мукачево (вул. Пушкіна, 3) → ${spot.name}`,
+      meta: metaText,
+      gmapsHref: gmapsUrl(waypoints[1], spot.name, waypoints[0]),
+      wazeHref: wazeUrl(spot.coords)
+    });
+
+    map.fitBounds(poly.getBounds(), { padding: [45, 45], maxZoom: 13 });
+  }
+
+  async function updateMapMarkers(category) {
+    const token = ++routeRenderToken;
     markersLayer.clearLayers();
     routesLayer.clearLayers();
+    activeRouteLayer.clearLayers();
     markerById.clear();
 
     const allSpots = getAllMapSpots();
@@ -259,62 +366,145 @@
         ? `<div>📞 <a href="tel:${cleanTel(spot.phone.split("•")[0])}">${escapeHTML(spot.phone)}</a></div>`
         : "";
 
+      const originForLink = isBase ? null : baseCoords;
       marker.bindPopup(`
         <div class="popup-title">${escapeHTML(spot.name)}</div>
         <div class="popup-meta">${escapeHTML(spot.dayDate)} • ${escapeHTML(spot.driveFromBase || "")}</div>
         <div>${escapeHTML(spot.desc)}</div>
         ${phoneHtml}
         <div class="popup-links">
-          <a href="${gmapsUrl(spot.coords, spot.name)}" target="_blank" rel="noopener">Google Maps</a>
+          <a href="${gmapsUrl(spot.coords, spot.name, originForLink)}" target="_blank" rel="noopener">Google Maps</a>
           <a class="waze" href="${wazeUrl(spot.coords)}" target="_blank" rel="noopener">Waze</a>
         </div>
       `);
 
+      marker.on("click", () => {
+        if (!isBase) drawHighlightedRoute(spot);
+      });
+
       markerById.set(spot.id, marker);
       bounds.push(spot.coords);
-
-      // Draw dashed spoke from Mukachevo base for Zakarpattia day trips
-      if (!isBase && spot.category !== "base" && spot.category !== "uzhhorod") {
-        L.polyline([baseCoords, spot.coords], {
-          color,
-          weight: 2,
-          opacity: 0.45,
-          dashArray: "6 6"
-        }).addTo(routesLayer);
-      }
     }
 
-    // Draw Uzhhorod walking loop when viewing Uzhhorod or All
-    if (category === "uzhhorod" || category === "all") {
-      const uzhPoints = allSpots.filter(s => s.category === "uzhhorod").map(s => s.coords);
-      if (uzhPoints.length > 1) {
-        L.polyline([baseCoords, uzhPoints[0]], {
-          color: "#7c3aed",
-          weight: 2.5,
-          opacity: 0.5,
-          dashArray: "6 6"
-        }).addTo(routesLayer);
-        L.polyline(uzhPoints, {
-          color: "#7c3aed",
-          weight: 3.5,
-          opacity: 0.8
-        }).addTo(routesLayer);
-      }
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: category === "uzhhorod" ? 14 : 11 });
+    }
+
+    // Build real road routes depending on active category
+    if (category === "uzhhorod") {
+      const uzhSpots = allSpots.filter(s => s.category === "uzhhorod");
+      const uzhPoints = uzhSpots.map(s => s.coords);
+      updateRouteBar({
+        title: "🏰 Прокладаємо маршрут в Ужгород (авто + піша прогулянка)…",
+        meta: "Мукачево → Ужгородський замок → Скансен → Корзо → Совине гніздо → Липова алея → Деца у нотаря",
+        gmapsHref: gmapsMultiUrl(uzhPoints, "walking"),
+        wazeHref: wazeUrl(uzhPoints[0])
+      });
+
+      const [driveToUzh, walkLoop] = await Promise.all([
+        fetchOSRMRoute([baseCoords, uzhPoints[0]], "driving"),
+        fetchOSRMRoute(uzhPoints.slice(0, 5), "foot")
+      ]);
+      if (token !== routeRenderToken) return;
+
+      L.polyline(driveToUzh.latLngs, { color: "#ffffff", weight: 7, opacity: 0.85 }).addTo(routesLayer);
+      L.polyline(driveToUzh.latLngs, { color: "#7c3aed", weight: 4, opacity: 0.85 }).addTo(routesLayer);
+
+      L.polyline(walkLoop.latLngs, { color: "#ffffff", weight: 7, opacity: 0.9 }).addTo(activeRouteLayer);
+      L.polyline(walkLoop.latLngs, { color: "#d95d39", weight: 4.5, opacity: 0.95 }).addTo(activeRouteLayer);
+
+      const driveStr = driveToUzh.distanceKm ? `🚗 До Ужгорода: ${driveToUzh.distanceKm.toFixed(1)} км (~${formatDuration(driveToUzh.durationSec)})` : "";
+      const walkStr = walkLoop.distanceKm ? ` • 🚶 Пішки центром: ${walkLoop.distanceKm.toFixed(1)} км` : "";
+      updateRouteBar({
+        title: "🏰 День в Ужгороді: авто з Мукачева + піший маршрут центром",
+        meta: `${driveStr}${walkStr}`,
+        gmapsHref: gmapsMultiUrl(uzhPoints.slice(0, 5), "walking"),
+        wazeHref: wazeUrl(uzhPoints[0])
+      });
+      return;
     }
 
     if (category === "base") {
       const lviv = allSpots.find(s => s.id === "lviv-apartment");
       const ternopil = allSpots.find(s => s.id === "ternopil-stop");
-      if (lviv) {
-        L.polyline([lviv.coords, baseCoords], { color: "#1e5631", weight: 3, dashArray: "8 6" }).addTo(routesLayer);
+      updateRouteBar({
+        title: "🚗 Маршрути доїзду обох екіпажів до Мукачева (вул. Пушкіна, 3)",
+        meta: "Завантажуємо реальні автодороги зі Львова та Тернополя…",
+        gmapsHref: gmapsUrl(baseCoords, "Мукачево", lviv ? lviv.coords : null),
+        wazeHref: wazeUrl(baseCoords)
+      });
+
+      const [rLviv, rTern] = await Promise.all([
+        lviv ? fetchOSRMRoute([lviv.coords, baseCoords], "driving") : null,
+        ternopil ? fetchOSRMRoute([ternopil.coords, baseCoords], "driving") : null
+      ]);
+      if (token !== routeRenderToken) return;
+
+      if (rLviv) {
+        L.polyline(rLviv.latLngs, { color: "#ffffff", weight: 7, opacity: 0.85 }).addTo(routesLayer);
+        L.polyline(rLviv.latLngs, { color: "#1e5631", weight: 4.5, opacity: 0.9 }).addTo(routesLayer);
       }
-      if (ternopil) {
-        L.polyline([ternopil.coords, baseCoords], { color: "#d95d39", weight: 3, dashArray: "8 6" }).addTo(routesLayer);
+      if (rTern) {
+        L.polyline(rTern.latLngs, { color: "#ffffff", weight: 7, opacity: 0.85 }).addTo(routesLayer);
+        L.polyline(rTern.latLngs, { color: "#d95d39", weight: 4.5, opacity: 0.9 }).addTo(routesLayer);
       }
+
+      const lTxt = rLviv?.distanceKm ? `Львів→Мукачево: ${rLviv.distanceKm.toFixed(0)} км (~${formatDuration(rLviv.durationSec)})` : "";
+      const tTxt = rTern?.distanceKm ? ` • Тернопіль→Мукачево: ${rTern.distanceKm.toFixed(0)} км (~${formatDuration(rTern.durationSec)})` : "";
+      updateRouteBar({
+        title: "🚗 Дорога екіпажів на базу (Мукачево, вул. Пушкіна, 3)",
+        meta: `${lTxt}${tTxt}`,
+        gmapsHref: gmapsUrl(baseCoords, "Мукачево", lviv ? lviv.coords : null),
+        wazeHref: wazeUrl(baseCoords)
+      });
+      return;
     }
 
-    if (bounds.length > 0) {
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: category === "uzhhorod" ? 14 : 11 });
+    // For specific day categories or "all": draw real road routes for selected/primary spots
+    const targets = category === "all"
+      ? [
+          allSpots.find(s => s.id === state.picks.chany),
+          allSpots.find(s => s.id === state.picks.mountains),
+          allSpots.find(s => s.id === state.picks.thermal),
+          allSpots.find(s => s.id === "uzh-castle"),
+          allSpots.find(s => s.id === state.picks.quads)
+        ].filter(Boolean)
+      : filtered.filter(s => s.id !== "mukachevo-base").slice(0, 4);
+
+    updateRouteBar({
+      title: category === "all"
+        ? "🗺️ Головні обрані маршрути Закарпаття від вул. Пушкіна, 3"
+        : `🗺️ Реальні маршрути по дорогах: ${DATA.mapCategories.find(c => c.id === category)?.label || ""}`,
+      meta: "Клікніть по будь-якому маркеру, щоб виділити точний шлях і відкрити в Google Maps",
+      gmapsHref: targets[0] ? gmapsUrl(targets[0].coords, targets[0].name, baseCoords) : gmapsUrl(baseCoords, "Мукачево"),
+      wazeHref: targets[0] ? wazeUrl(targets[0].coords) : wazeUrl(baseCoords)
+    });
+
+    const routeResults = await Promise.all(
+      targets.map(async spot => ({
+        spot,
+        route: await fetchOSRMRoute([baseCoords, spot.coords], "driving")
+      }))
+    );
+    if (token !== routeRenderToken) return;
+
+    for (const { spot, route } of routeResults) {
+      const color = getCategoryColor(spot.category);
+      L.polyline(route.latLngs, { color: "#ffffff", weight: 6, opacity: 0.75 }).addTo(routesLayer);
+      L.polyline(route.latLngs, { color, weight: 3.5, opacity: 0.85 }).addTo(routesLayer);
+    }
+
+    // If single category selected, highlight primary pick's exact distance/time in the bar
+    if (category !== "all" && routeResults.length > 0) {
+      const primary = routeResults.find(r => Object.values(state.picks).includes(r.spot.id)) || routeResults[0];
+      if (primary.route.distanceKm) {
+        updateRouteBar({
+          title: `🚗 Мукачево (вул. Пушкіна, 3) → ${primary.spot.name}`,
+          meta: `🛣️ ${primary.route.distanceKm.toFixed(1)} км по дорогах • ⏱️ ~${formatDuration(primary.route.durationSec)} (клікніть інший маркер для порівняння)`,
+          gmapsHref: gmapsUrl(primary.spot.coords, primary.spot.name, baseCoords),
+          wazeHref: wazeUrl(primary.spot.coords)
+        });
+      }
     }
   }
 
@@ -325,10 +515,11 @@
       renderMapFilters();
       updateMapMarkers("all");
     }
+    const spot = getAllMapSpots().find(s => s.id === spotId);
     const marker = markerById.get(spotId);
-    if (marker) {
-      map.setView(marker.getLatLng(), 13, { animate: true });
-      setTimeout(() => marker.openPopup(), 300);
+    if (marker && spot) {
+      drawHighlightedRoute(spot);
+      setTimeout(() => marker.openPopup(), 350);
     } else if (fallbackCoords) {
       map.setView(fallbackCoords, 14, { animate: true });
     }
@@ -499,6 +690,7 @@
         saveJSON(STORAGE_KEYS.picks, state.picks);
         renderDays();
         renderPicksSummary();
+        if (state.activeCategory === "all") updateMapMarkers("all");
         return;
       }
 
