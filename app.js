@@ -17,7 +17,14 @@
     quads: "🚜 30.01 Квадроцикли"
   };
 
+  const compactQuery = window.matchMedia("(max-width: 640px)");
+  const touchFirst = (window.L && L.Browser.mobile) || window.matchMedia("(pointer: coarse)").matches;
+  const todayDayId = getTodayDayId();
+  const ORIGIN_SPOTS = new Set(["lviv-apartment", "ternopil-stop"]);
+
   let state = {
+    openDays: initialOpenDays(),
+    openRoutes: new Set(),
     planMode: "A",
     activeCategory: "all",
     picks: loadPicks(),
@@ -34,6 +41,32 @@
   let routeRenderToken = 0;
   const markerById = new Map();
   const routeCache = new Map();
+
+  function getNow() {
+    const override = new URLSearchParams(window.location.search).get("today");
+    if (override && /^\d{4}-\d{2}-\d{2}$/.test(override)) {
+      const d = new Date(`${override}T12:00:00+02:00`);
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+    return new Date();
+  }
+
+  function getTodayDayId() {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit" })
+        .formatToParts(getNow())
+        .map(p => [p.type, p.value])
+    );
+    if (parts.year !== DATA.meta.startDateISO.slice(0, 4)) return null;
+    const day = DATA.days.find(d => d.date === `${parts.day}.${parts.month}`);
+    return day ? day.id : null;
+  }
+
+  function initialOpenDays() {
+    if (todayDayId) return new Set([todayDayId]);
+    if (compactQuery.matches) return new Set();
+    return new Set(DATA.days.slice(3, 8).map(d => d.id));
+  }
 
   function loadJSON(key, fallback) {
     try {
@@ -182,7 +215,7 @@
   function renderCountdown() {
     const el = document.getElementById("countdown-pill");
     const target = new Date(DATA.meta.startDateISO).getTime();
-    const now = Date.now();
+    const now = getNow().getTime();
     const diffDays = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
     if (diffDays > 0) {
       el.textContent = `⏳ До старту: ${diffDays} дн.`;
@@ -197,7 +230,7 @@
   function renderBookings() {
     const root = document.getElementById("bookings-grid");
     root.innerHTML = DATA.bookings.map(b => `
-      <article class="card booking-card ${b.alert ? "has-alert" : ""}">
+      <article class="card booking-card ${b.alert ? "has-alert" : ""}" id="card-${b.id}">
         <div class="booking-head">
           <div>
             <span class="section-eyebrow">${escapeHTML(b.city)} • ${escapeHTML(b.dates)}</span>
@@ -254,7 +287,8 @@
 
   // 4. MAP (LEAFLET + PRECOMPUTED REAL ROAD ROUTING)
   function initMap() {
-    map = L.map("trip-map", { scrollWheelZoom: false }).setView([48.55, 22.85], 9);
+    map = L.map("trip-map", { scrollWheelZoom: false, dragging: !touchFirst }).setView([48.55, 22.85], 9);
+    if (touchFirst) setupTouchHint();
 
     const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -283,6 +317,40 @@
 
     renderMapFilters();
     updateMapMarkers("all");
+  }
+
+  function setupTouchHint() {
+    const container = map.getContainer();
+    const hint = document.createElement("div");
+    hint.className = "map-touch-hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.textContent = "✌️ Рухайте карту двома пальцями";
+    container.appendChild(hint);
+
+    let startY = null;
+    let hideTimer = null;
+    const show = () => {
+      hint.classList.add("visible");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => hint.classList.remove("visible"), 1400);
+    };
+
+    container.addEventListener("touchstart", e => {
+      if (e.touches.length > 1) {
+        startY = null;
+        hint.classList.remove("visible");
+        return;
+      }
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+
+    container.addEventListener("touchmove", e => {
+      if (startY === null || e.touches.length > 1) return;
+      if (Math.abs(e.touches[0].clientY - startY) > 12) {
+        startY = null;
+        show();
+      }
+    }, { passive: true });
   }
 
   function renderMapFilters() {
@@ -526,8 +594,9 @@
   // 5. SCHEDULE
   function renderDays() {
     const root = document.getElementById("days-list");
-    root.innerHTML = DATA.days.map((day, idx) => {
-      const openAttr = idx >= 3 && idx <= 7 ? "open" : "";
+    root.innerHTML = DATA.days.map(day => {
+      const openAttr = state.openDays.has(day.id) ? "open" : "";
+      const isToday = day.id === todayDayId;
       const warningHtml = day.bookingWarning
         ? `<div class="booking-alert"><strong>⚠️ Важливий нюанс по бронюванню:</strong> ${escapeHTML(day.bookingWarning)}</div>`
         : "";
@@ -544,13 +613,14 @@
         : "";
 
       return `
-        <details class="day-item" id="${day.id}" ${openAttr}>
+        <details class="day-item${isToday ? " is-today" : ""}" id="${day.id}" ${openAttr}>
           <summary>
             <div class="day-date-badge">
               <span class="day-date-num">${escapeHTML(day.date)}</span>
               <span class="day-weekday">${escapeHTML(day.weekday)}</span>
             </div>
             <div class="day-summary-main">
+              ${isToday ? '<span class="today-badge">📍 Сьогодні</span>' : ""}
               <span class="day-summary-title">${day.emoji} ${escapeHTML(day.title)}</span>
               <span class="day-summary-sub">${escapeHTML(day.who)}</span>
             </div>
@@ -573,14 +643,17 @@
     const isSelected = voteGroup && state.picks[voteGroup] === loc.id;
     const priceInfo = DATA.pricing?.bySpotId?.[loc.id];
     const phoneBtn = loc.phone
-      ? `<a class="btn btn-sm btn-outline" href="tel:${cleanTel(loc.phone.split("•")[0])}">📞 ${escapeHTML(loc.phone.split("•")[0].trim())}</a>`
+      ? `<a class="btn btn-sm btn-outline btn-phone" href="tel:${cleanTel(loc.phone.split("•")[0])}">📞 ${escapeHTML(loc.phone.split("•")[0].trim())}</a>`
       : "";
     const voteBtn = voteGroup
       ? `<button type="button" class="btn btn-sm btn-secondary btn-vote ${isSelected ? "voted" : ""}" data-vote-group="${voteGroup}" data-vote-id="${loc.id}">${isSelected ? "✓ Обрано" : "Обрати"}</button>`
       : "";
+    const actionsHtml = voteBtn || phoneBtn
+      ? `<div class="loc-actions">${voteBtn}${phoneBtn}</div>`
+      : "";
 
     return `
-      <article class="loc-card ${isSelected ? "selected" : ""}">
+      <article class="loc-card ${isSelected ? "selected" : ""}" id="card-${loc.id}">
         <div class="loc-top">
           <h3 class="loc-name">${escapeHTML(loc.name)}</h3>
           ${loc.recommended ? '<span class="rec-badge">Топ вибір</span>' : ""}
@@ -593,14 +666,86 @@
           ${loc.parking ? `<span>🅿️ ${escapeHTML(loc.parking)}</span>` : ""}
         </div>
         <p class="loc-desc">${escapeHTML(loc.desc)}</p>
-        <div class="loc-actions">
-          ${voteBtn}
-          <button type="button" class="btn btn-sm btn-outline" data-focus-spot="${loc.id}">🗺️ Карта</button>
-          <a class="btn btn-sm btn-outline" href="${gmapsUrl(loc.coords, loc.name)}" target="_blank" rel="noopener">Google Maps</a>
-          ${phoneBtn}
-        </div>
+        ${renderRouteSpoiler(loc)}
+        ${actionsHtml}
       </article>
     `;
+  }
+
+  function getSpotRoute(spot) {
+    const base = DATA.meta.baseCoords;
+    const fromOrigin = ORIGIN_SPOTS.has(spot.id);
+    const waypoints = fromOrigin ? [spot.coords, base] : [base, spot.coords];
+    return { fromOrigin, waypoints, route: getPrecomputedRoute(spot.id, waypoints) };
+  }
+
+  function renderRouteSpoiler(spot) {
+    if (spot.id === "mukachevo-base") {
+      return `
+        <div class="loc-route-links">
+          <a class="btn btn-sm btn-primary" href="${gmapsUrl(spot.coords, spot.name)}" target="_blank" rel="noopener">📍 Google Maps</a>
+          <a class="btn btn-sm btn-secondary" href="${wazeUrl(spot.coords)}" target="_blank" rel="noopener">🧭 Waze</a>
+        </div>
+      `;
+    }
+    const { fromOrigin, route } = getSpotRoute(spot);
+    const metaText = route.distanceKm
+      ? `${route.distanceKm.toFixed(1)} км • ~${formatDuration(route.durationSec)}`
+      : (spot.driveFromBase || "");
+    const fromText = fromOrigin
+      ? `Маршрут на карті: ${spot.name.split(" — ")[0].split(" (")[0]} → Мукачево (вул. Пушкіна, 3)`
+      : "Маршрут на карті: від квартири (Мукачево, вул. Пушкіна, 3)";
+    const destCoords = fromOrigin ? DATA.meta.baseCoords : spot.coords;
+    return `
+      <details class="loc-route" data-route-id="${spot.id}" ${state.openRoutes.has(spot.id) ? "open" : ""}>
+        <summary>
+          <span class="loc-route-title">🗺️ Маршрут</span>
+          <span class="loc-route-meta">${escapeHTML(metaText)}</span>
+        </summary>
+        <div class="loc-route-body">
+          <div class="loc-route-map" aria-label="Міні-карта маршруту"></div>
+          <p class="loc-route-from">${escapeHTML(fromText)}. Навігація в Google Maps і Waze стартує від вашого місця.</p>
+          <div class="loc-route-links">
+            <a class="btn btn-sm btn-primary" href="${gmapsUrl(destCoords, spot.name)}" target="_blank" rel="noopener">📍 Google Maps</a>
+            <a class="btn btn-sm btn-secondary" href="${wazeUrl(destCoords)}" target="_blank" rel="noopener">🧭 Waze</a>
+          </div>
+        </div>
+      </details>
+    `;
+  }
+
+  function ensureMiniMap(details) {
+    const el = details.querySelector(".loc-route-map");
+    if (!el || !window.L) return;
+    if (el._miniMap) {
+      el._miniMap.invalidateSize();
+      return;
+    }
+    const spot = getAllMapSpots().find(s => s.id === details.dataset.routeId);
+    if (!spot) return;
+    const { waypoints, route } = getSpotRoute(spot);
+    const color = getCategoryColor(spot.category);
+    const mini = L.map(el, {
+      zoomControl: false,
+      scrollWheelZoom: false,
+      dragging: !touchFirst,
+      doubleClickZoom: false,
+      boxZoom: false,
+      keyboard: false
+    });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
+      maxZoom: 19
+    }).addTo(mini);
+    const poly = drawRoadPolyline(mini, route.latLngs, color, { weight: 4.5, opacity: 0.95 });
+    L.marker(waypoints[0], { icon: makePinIcon("#c2410c", true), interactive: false }).addTo(mini);
+    L.marker(waypoints[1], { icon: makePinIcon(color), interactive: false }).addTo(mini);
+    mini.fitBounds(poly.getBounds(), { padding: [20, 20], maxZoom: 15 });
+    el._miniMap = mini;
+    setTimeout(() => {
+      mini.invalidateSize();
+      mini.fitBounds(poly.getBounds(), { padding: [20, 20], maxZoom: 15 });
+    }, 320);
   }
 
   // 6. UZHHOROD SECTION
@@ -630,18 +775,14 @@
   function renderBackup() {
     const root = document.getElementById("backup-grid");
     root.innerHTML = DATA.backupSpots.map(b => `
-      <article class="card">
+      <article class="card" id="card-${b.id}">
         <div class="loc-top">
           <h3 class="loc-name">${escapeHTML(b.name)}</h3>
           <span class="pill pill-subtle">${escapeHTML(b.tag)}</span>
         </div>
         <p class="small-muted" style="margin-top:0.3rem">🚗 ${escapeHTML(b.driveFromBase)}</p>
         <p class="loc-desc">${escapeHTML(b.desc)}</p>
-        <div class="card-links" style="margin-top:0.75rem">
-          <button type="button" class="btn btn-sm btn-outline" data-focus-spot="${b.id}">🗺️ На карті</button>
-          <a class="btn btn-sm btn-secondary" href="${gmapsUrl(b.coords, b.name)}" target="_blank" rel="noopener">Google Maps</a>
-          <a class="btn btn-sm btn-outline" href="${wazeUrl(b.coords)}" target="_blank" rel="noopener">Waze</a>
-        </div>
+        <div style="margin-top:0.75rem">${renderRouteSpoiler(b)}</div>
       </article>
     `).join("");
   }
@@ -951,6 +1092,28 @@
       }
     });
 
+    document.addEventListener("toggle", e => {
+      const details = e.target;
+      if (!(details instanceof HTMLDetailsElement)) return;
+      if (details.classList.contains("day-item")) {
+        if (details.open) state.openDays.add(details.id);
+        else state.openDays.delete(details.id);
+      } else if (details.classList.contains("loc-route")) {
+        if (details.open) {
+          state.openRoutes.add(details.dataset.routeId);
+          ensureMiniMap(details);
+        } else {
+          state.openRoutes.delete(details.dataset.routeId);
+        }
+      }
+    }, true);
+
+    const todayBtn = document.getElementById("btn-today");
+    if (todayDayId) {
+      todayBtn.hidden = false;
+      todayBtn.addEventListener("click", () => scrollToToday("smooth"));
+    }
+
     // Plan A / Plan B toggle
     document.querySelectorAll(".plan-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1070,6 +1233,13 @@
     });
   }
 
+  function scrollToToday(behavior) {
+    const el = todayDayId && document.getElementById(todayDayId);
+    if (!el) return;
+    if (!el.open) el.open = true;
+    el.scrollIntoView({ behavior, block: "start" });
+  }
+
   async function copyText(text, okMessage) {
     const fb = document.getElementById("share-feedback");
     try {
@@ -1100,4 +1270,7 @@
   renderTodos();
   initMap();
   bindEvents();
+  if (todayDayId && (!window.location.hash || window.location.hash.includes("picks="))) {
+    requestAnimationFrame(() => scrollToToday("auto"));
+  }
 })();

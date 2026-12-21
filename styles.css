@@ -532,6 +532,117 @@ body {
   z-index: 1;
 }
 
+.map-touch-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(10, 20, 16, 0.55);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.map-touch-hint.visible {
+  opacity: 1;
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.loc-route {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.loc-route > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.86rem;
+}
+
+.loc-route > summary::-webkit-details-marker {
+  display: none;
+}
+
+.loc-route > summary::after {
+  content: "";
+  margin-left: auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+  background-color: var(--text-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.loc-route[open] > summary::after {
+  rotate: 180deg;
+}
+
+.loc-route-title {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.loc-route-meta {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.loc-route-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.loc-route-map {
+  height: 190px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--surface-alt);
+  z-index: 0;
+}
+
+.loc-route-from {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.loc-route-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.loc-route-links .btn {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loc-route > summary::after {
+    transition: rotate 0.2s ease;
+  }
+}
+
 .map-legend {
   padding: 0.75rem 1.1rem;
   font-size: 0.84rem;
@@ -591,6 +702,7 @@ body {
 }
 
 .day-item {
+  scroll-margin-top: 4.5rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -639,6 +751,21 @@ body {
   .day-item:not([open])::details-content {
     block-size: 0;
   }
+}
+
+.day-item.is-today {
+  border-color: var(--warm);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warm) 30%, transparent), var(--shadow);
+}
+
+.today-badge {
+  display: inline-block;
+  margin-bottom: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--warm);
 }
 
 .day-date-badge {
@@ -732,6 +859,7 @@ body {
 }
 
 .loc-card {
+  scroll-margin-top: 4.5rem;
   border: 1px solid var(--border);
   background: var(--bg);
   border-radius: var(--radius-sm);
@@ -1371,37 +1499,58 @@ body {
   .toolbar-btns {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .toolbar-btns .btn {
     width: 100%;
     min-height: 40px;
+    padding-inline: 0.5rem;
   }
 
-  /* Clean 2-row grid for accordion summary on small screens */
   .day-item > summary {
     display: grid;
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date tag chev"
+      "main main main";
     align-items: center;
-    gap: 0.45rem 0.65rem;
-    padding: 0.85rem 0.9rem;
+    gap: 0.4rem 0.6rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .day-item > summary::before {
+    grid-area: chev;
   }
 
   .day-date-badge {
-    min-width: 58px;
-    padding: 0.25rem 0.45rem;
+    grid-area: date;
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.2rem 0.55rem;
+  }
+
+  .day-weekday {
+    font-size: 0.74rem;
   }
 
   .day-tag {
-    justify-self: end;
+    grid-area: tag;
+    justify-self: start;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.72rem;
     padding: 0.22rem 0.55rem;
   }
 
   .day-summary-main {
-    grid-column: 1 / -1;
-    padding-top: 0.15rem;
+    grid-area: main;
   }
 
   .day-summary-title {
@@ -1417,19 +1566,54 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .loc-actions,
   .card-links {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
   }
 
+  .loc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .loc-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .loc-actions .btn,
   .card-links .btn {
     width: 100%;
-    min-height: 40px;
-    padding: 0.45rem 0.55rem;
+    min-height: 44px;
+    padding: 0.45rem 0.5rem;
     font-size: 0.8rem;
+  }
+
+  .loc-actions .btn {
+    white-space: nowrap;
+  }
+
+  .booking-head {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .booking-head .status-badge {
+    order: -1;
+  }
+
+  .leaflet-touch .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+    font-size: 22px;
+  }
+
+  .leaflet-touch .leaflet-control-layers-toggle {
+    width: 44px;
+    height: 44px;
   }
 
   /* Uzhhorod & Budget mobile polish */
